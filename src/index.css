@@ -1,0 +1,102 @@
+@import "tailwindcss";
+
+@theme {
+  --color-romantic-pink-light: #ffe4e6;
+  --color-romantic-pink: #fda4af;
+  --color-romantic-pink-dark: #f43f5e;
+  --color-romantic-red-light: #fda4af;
+  --color-romantic-red: #e11d48;
+  --color-romantic-red-dark: #9f1239;
+  --color-romantic-gold-light: #fde047;
+  --color-romantic-gold: #eab308;
+  --color-romantic-gold-dark: #a16207;
+
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: Inter, system-ui, sans-serif;
+
+  --animate-spin-slow: spin 12s linear infinite;
+  --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  --animate-float: float 6s ease-in-out infinite;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+}
+
+@utility glass {
+  background: rgba(255, 255, 255, 0.45);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+@utility glass-rose {
+  background: rgba(254, 242, 244, 0.65);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(251, 113, 133, 0.2);
+}
+
+@utility glass-dark {
+  background: rgba(159, 18, 57, 0.15);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+@utility gold-glow {
+  box-shadow: 0 0 20px rgba(234, 179, 8, 0.4);
+}
+
+@utility glow-rose {
+  box-shadow: 0 0 25px rgba(244, 63, 94, 0.3);
+}
+
+@utility letter-paper {
+  background: radial-gradient(circle, #ffffff 0%, #fffbf0 100%);
+  box-shadow: 
+    0px 2px 5px rgba(0, 0, 0, 0.05),
+    inset 0 0 40px rgba(245, 158, 11, 0.04);
+}
+
+@utility animate-breathing-bg {
+  background-size: 200% 200%;
+  animation: breathing-gradient 15s ease infinite;
+}
+
+@keyframes breathing-gradient {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #FFF5F6;
+  color: #1e293b; /* slate-800 */
+  font-family: Inter, system-ui, sans-serif;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #FFF5F6;
+}
+::-webkit-scrollbar-thumb {
+  background: #fda4af;
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #f43f5e;
+}
