@@ -12,6 +12,7 @@ import {
 import { FloatingHearts } from './components/FloatingHearts';
 import { MusicPlayer } from './components/MusicPlayer';
 import { LiveCounter } from './components/LiveCounter';
+import { PlaylistSection } from './components/PlaylistSection';
 
 export default function App() {
   // Navigation & Screen States
@@ -482,6 +483,9 @@ Espero continuar criando muitas memórias ao seu lado. ❤️`;
                 )}
               </AnimatePresence>
             </section>
+
+            {/* PLAYLIST SECTION */}
+            <PlaylistSection />
 
             {/* LOVE SECTION */}
             <section className="py-20 px-4 bg-gradient-to-b from-[#FFF1F2] to-[#FFE4E6]">
