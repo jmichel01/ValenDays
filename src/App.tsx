@@ -77,6 +77,11 @@ export default function App() {
       src: '/fotos/foto5.jpg',
       caption: 'O melhor lugar do mundo é ao seu lado 🥰',
       desc: 'Mais um dia especial no Museu do Ipiranga, guardando memórias que vou levar para sempre.'
+    },
+    {
+      src: '/fotos/foto6.jpg',
+      caption: 'Flores especiais para o meu amor 🌹',
+      desc: 'Surpresa com um buquê de rosas vermelhas para deixar o dia da garota mais linda ainda mais especial.'
     }
   ];
 
