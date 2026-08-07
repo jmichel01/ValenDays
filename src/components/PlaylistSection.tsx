@@ -2,6 +2,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Music, Heart, Plus, X, Trash2, BarChart3, Sparkles } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { db, isFirebaseConfigured } from '../firebase/config';
+import {
+  collection, query, orderBy, onSnapshot, addDoc, updateDoc, deleteDoc, doc, serverTimestamp
+} from 'firebase/firestore';
 
 interface Song {
   id: string;
@@ -12,6 +16,9 @@ interface Song {
   isFavorite: boolean;
   addedAt: string;
 }
+
+const PLAYLIST_COLLECTION = 'playlist';
+const LOCAL_KEY = 'larissa_playlist_songs';
 
 const DEFAULT_SONGS: Song[] = [
   {
@@ -33,6 +40,26 @@ const DEFAULT_SONGS: Song[] = [
     addedAt: new Date('2026-06-12T12:01:00.000Z').toISOString()
   }
 ];
+
+// Helper: ler do localStorage
+const getLocalSongs = (): Song[] | null => {
+  try {
+    const raw = localStorage.getItem(LOCAL_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+};
+
+// Helper: salvar no localStorage
+const saveLocalSongs = (songs: Song[]) => {
+  try {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(songs));
+  } catch (e) {
+    console.warn('localStorage quota exceeded', e);
+  }
+};
 
 const CAROUSEL_PHOTOS = [
   '/fotos-playlist/foto1.jpg',
@@ -290,15 +317,7 @@ const SongCard: React.FC<{
 
 export const PlaylistSection: React.FC = () => {
   const [songs, setSongs] = useState<Song[]>(() => {
-    const saved = localStorage.getItem('larissa_playlist_songs');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {
-        console.error("Failed parsing playlist songs:", e);
-      }
-    }
-    return DEFAULT_SONGS;
+    return getLocalSongs() ?? DEFAULT_SONGS;
   });
 
   const [currentPlayingSong, setCurrentPlayingSong] = useState<Song | null>(null);
@@ -324,9 +343,62 @@ export const PlaylistSection: React.FC = () => {
   // Scroll reference for player
   const playerRef = useRef<HTMLDivElement | null>(null);
 
-  // Save to localStorage
+  // ─── Firestore real-time sync ───
   useEffect(() => {
-    localStorage.setItem('larissa_playlist_songs', JSON.stringify(songs));
+    if (!isFirebaseConfigured) return;
+
+    try {
+      const q = query(collection(db, PLAYLIST_COLLECTION), orderBy('addedAt', 'desc'));
+      const unsub = onSnapshot(
+        q,
+        (snap) => {
+          const firestoreSongs = snap.docs.map((d) => ({
+            id: d.id,
+            ...d.data(),
+          })) as Song[];
+
+          if (firestoreSongs.length > 0) {
+            setSongs(firestoreSongs);
+            saveLocalSongs(firestoreSongs);
+          }
+        },
+        (err) => {
+          console.warn('Playlist Firestore error, using local:', err);
+        }
+      );
+      return unsub;
+    } catch {
+      // Firestore não disponível, usa localStorage
+    }
+  }, []);
+
+  // Seed: se o Firestore estiver vazio e temos defaults, enviar para lá
+  const hasSeeded = useRef(false);
+  useEffect(() => {
+    if (!isFirebaseConfigured || hasSeeded.current) return;
+    hasSeeded.current = true;
+
+    // Verificar se a collection já tem docs — se sim, não fazer seed
+    const q = query(collection(db, PLAYLIST_COLLECTION), orderBy('addedAt', 'desc'));
+    const unsub = onSnapshot(q, (snap) => {
+      if (snap.empty) {
+        // Enviar DEFAULT_SONGS para o Firestore
+        DEFAULT_SONGS.forEach((song) => {
+          addDoc(collection(db, PLAYLIST_COLLECTION), {
+            ...song,
+            createdAt: serverTimestamp(),
+          }).catch(() => {});
+        });
+      }
+      unsub(); // Cancelar após check
+    }, () => { unsub(); });
+  }, []);
+
+  // Save to localStorage (fallback para quando Firestore não está configurado)
+  useEffect(() => {
+    if (!isFirebaseConfigured) {
+      saveLocalSongs(songs);
+    }
   }, [songs]);
 
   // Intro typewriter logic
@@ -388,7 +460,7 @@ export const PlaylistSection: React.FC = () => {
   const handleToggleFavorite = (id: string) => {
     setSongs(prev => {
       const isCurrentlyFav = prev.find(s => s.id === id)?.isFavorite;
-      return prev.map(s => {
+      const updated = prev.map(s => {
         if (s.id === id) {
           return { ...s, isFavorite: !isCurrentlyFav };
         }
@@ -397,18 +469,40 @@ export const PlaylistSection: React.FC = () => {
         }
         return s;
       });
+      saveLocalSongs(updated);
+      return updated;
     });
+
+    // Sync com Firestore
+    if (isFirebaseConfigured) {
+      const song = songs.find(s => s.id === id);
+      if (song) {
+        // Desmarcar todos como favorito, marcar o selecionado
+        songs.forEach(s => {
+          if (s.id === id) {
+            updateDoc(doc(db, PLAYLIST_COLLECTION, s.id), { isFavorite: !s.isFavorite }).catch(() => {});
+          } else if (s.isFavorite && !song.isFavorite) {
+            updateDoc(doc(db, PLAYLIST_COLLECTION, s.id), { isFavorite: false }).catch(() => {});
+          }
+        });
+      }
+    }
   };
 
   const handleDeleteSong = (id: string) => {
     setSongs(prev => {
       const filtered = prev.filter(s => s.id !== id);
-      // If the currently playing song is deleted, stop playing
       if (currentPlayingSong && currentPlayingSong.id === id) {
         setCurrentPlayingSong(null);
       }
+      saveLocalSongs(filtered);
       return filtered;
     });
+
+    // Sync com Firestore
+    if (isFirebaseConfigured) {
+      deleteDoc(doc(db, PLAYLIST_COLLECTION, id)).catch(() => {});
+    }
   };
 
   const handleAddSong = (e: React.FormEvent) => {
@@ -440,12 +534,28 @@ export const PlaylistSection: React.FC = () => {
       addedAt: new Date().toISOString()
     };
 
-    setSongs(prev => [newSong, ...prev]);
+    // Adiciona localmente (UI instantânea)
+    setSongs(prev => {
+      const updated = [newSong, ...prev];
+      saveLocalSongs(updated);
+      return updated;
+    });
     setShowAddModal(false);
 
     setSongTitle('');
     setSongArtist('');
     setSongUrl('');
+
+    // Sync com Firestore em background
+    if (isFirebaseConfigured) {
+      addDoc(collection(db, PLAYLIST_COLLECTION), {
+        ...newSong,
+        createdAt: serverTimestamp(),
+      }).then((ref) => {
+        // Atualizar o ID do Firestore no documento
+        updateDoc(ref, { id: ref.id }).catch(() => {});
+      }).catch(() => {});
+    }
 
     // Confetti
     const heart = confetti.shapeFromText({ text: '❤️', scalar: 2 });

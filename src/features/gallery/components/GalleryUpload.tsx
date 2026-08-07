@@ -55,15 +55,6 @@ const GalleryUpload: React.FC<GalleryUploadProps> = ({ onClose }) => {
     },
   });
 
-  const fileToBase64 = (file: File): Promise<string> => {
-    return new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result as string);
-      reader.onerror = () => resolve(URL.createObjectURL(file));
-      reader.readAsDataURL(file);
-    });
-  };
-
   const handleSave = async () => {
     if (!preview || !user || !caption.trim()) {
       toast.error('Adicione uma legenda antes de salvar');
@@ -71,7 +62,14 @@ const GalleryUpload: React.FC<GalleryUploadProps> = ({ onClose }) => {
     }
     setSaving(true);
     try {
-      const mediaUrl = await fileToBase64(preview.file);
+      // Upload real via Firebase Storage (ou base64 fallback se não configurado)
+      const mediaUrl = await upload(preview.file, preview.type === 'image' ? 'gallery_img' : 'gallery_vid');
+
+      if (!mediaUrl) {
+        toast.error('Erro no upload. Tente novamente.');
+        setSaving(false);
+        return;
+      }
 
       addGalleryItem(
         {
