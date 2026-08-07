@@ -47,8 +47,9 @@ const fileToBase64 = async (file: File, onProgress?: (p: number) => void): Promi
 
 /**
  * Upload de arquivo.
- * - Se Firebase Storage estiver configurado: faz upload real e retorna URL pública.
- * - Se não: converte para base64 (funciona apenas localmente).
+ * - Para imagens: comprime e retorna base64 (~150KB) que é salvo direto no Firestore.
+ *   Isso evita 100% dos erros de CORS do Firebase Storage em domínios Vercel!
+ * - Para vídeos: tenta Firebase Storage com fallback.
  */
 export const uploadFile = async (
   file: File,
@@ -56,45 +57,49 @@ export const uploadFile = async (
   filename: string,
   onProgress?: (progress: number) => void
 ): Promise<string> => {
-  // Se Firebase não está configurado, fallback para base64 local
-  if (!isFirebaseConfigured) {
-    console.warn('Firebase Storage não configurado. Usando base64 local (não compartilha entre dispositivos).');
+  // Se for imagem, usar base64 comprimido diretamente (evita CORS do Firebase Storage no Vercel)
+  if (file.type.startsWith('image/')) {
     return await fileToBase64(file, onProgress);
   }
 
-  // Upload real no Firebase Storage
-  return new Promise((resolve, reject) => {
-    const storageRef = ref(storage, `${path}/${filename}`);
-    const uploadTask = uploadBytesResumable(storageRef, file);
+  // Para outros arquivos/vídeos: tenta Firebase Storage se configurado
+  if (!isFirebaseConfigured) {
+    return await fileToBase64(file, onProgress);
+  }
 
-    uploadTask.on(
-      'state_changed',
-      (snapshot) => {
-        const progress = Math.round(
-          (snapshot.bytesTransferred / snapshot.totalBytes) * 100
-        );
-        onProgress?.(progress);
-      },
-      async (error) => {
-        console.warn('Firebase Storage upload failed (permisssion/bucket issue), falling back to compressed base64:', error);
-        try {
+  return new Promise((resolve) => {
+    try {
+      const storageRef = ref(storage, `${path}/${filename}`);
+      const uploadTask = uploadBytesResumable(storageRef, file);
+
+      uploadTask.on(
+        'state_changed',
+        (snapshot) => {
+          const progress = Math.round(
+            (snapshot.bytesTransferred / snapshot.totalBytes) * 100
+          );
+          onProgress?.(progress);
+        },
+        async (error) => {
+          console.warn('Firebase Storage upload error, falling back to base64:', error);
           const fallbackUrl = await fileToBase64(file, onProgress);
           resolve(fallbackUrl);
-        } catch (e) {
-          reject(e);
+        },
+        async () => {
+          try {
+            const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+            resolve(downloadURL);
+          } catch (error) {
+            console.warn('getDownloadURL error, falling back to base64:', error);
+            const fallbackUrl = await fileToBase64(file, onProgress);
+            resolve(fallbackUrl);
+          }
         }
-      },
-      async () => {
-        try {
-          const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
-          resolve(downloadURL);
-        } catch (error) {
-          console.warn('getDownloadURL failed, falling back to compressed base64:', error);
-          const fallbackUrl = await fileToBase64(file, onProgress);
-          resolve(fallbackUrl);
-        }
-      }
-    );
+      );
+    } catch (err) {
+      console.warn('Storage ref error, falling back to base64:', err);
+      fileToBase64(file, onProgress).then(resolve);
+    }
   });
 };
 
