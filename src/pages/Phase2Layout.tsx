@@ -75,6 +75,17 @@ const Phase2Layout: React.FC = () => {
             )}
           </NavLink>
         ))}
+
+        <div className="pt-3 mt-3 border-t border-white/5">
+          <NavLink
+            to="/"
+            onClick={() => setSidebarOpen(false)}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-all duration-200"
+          >
+            <Heart size={15} className="text-rose-400 fill-rose-400" />
+            ❤️ Voltar para a Fase 1
+          </NavLink>
+        </div>
       </nav>
 
       {/* User Profile */}

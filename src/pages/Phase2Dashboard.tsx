@@ -154,12 +154,23 @@ const Phase2Dashboard: React.FC = () => {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5 }}
-          className="text-white/50 text-base max-w-md mx-auto leading-relaxed"
+          className="text-white/50 text-base max-w-md mx-auto leading-relaxed mb-6"
         >
           {user?.uid === 'michel'
             ? 'Olá, Michel. Aqui está o espaço compartilhado de vocês dois — com todas as mensagens, surpresas e memórias.'
             : 'Olá, meu Amor. Aqui está o nosso espaço exclusivo — cheio de carinho, memórias e sonhos.'}
         </motion.p>
+
+        <motion.button
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.6 }}
+          onClick={() => navigate('/')}
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white font-medium text-xs shadow-lg hover:shadow-xl transition-all"
+        >
+          <Heart size={14} className="fill-white" />
+          Voltar para a Fase 1 (Site Inicial)
+        </motion.button>
       </motion.div>
 
       {/* Modules Grid */}
