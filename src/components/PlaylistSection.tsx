@@ -348,7 +348,7 @@ export const PlaylistSection: React.FC = () => {
     if (!isFirebaseConfigured) return;
 
     try {
-      const q = query(collection(db, PLAYLIST_COLLECTION), orderBy('addedAt', 'desc'));
+      const q = query(collection(db, PLAYLIST_COLLECTION), orderBy('createdAt', 'desc'));
       const unsub = onSnapshot(
         q,
         (snap) => {
@@ -357,7 +357,7 @@ export const PlaylistSection: React.FC = () => {
             ...d.data(),
           })) as Song[];
 
-          if (firestoreSongs.length > 0) {
+          if (snap.docs.length > 0) {
             setSongs(firestoreSongs);
             saveLocalSongs(firestoreSongs);
           }
@@ -379,7 +379,7 @@ export const PlaylistSection: React.FC = () => {
     hasSeeded.current = true;
 
     // Verificar se a collection já tem docs — se sim, não fazer seed
-    const q = query(collection(db, PLAYLIST_COLLECTION), orderBy('addedAt', 'desc'));
+    const q = query(collection(db, PLAYLIST_COLLECTION), orderBy('createdAt', 'desc'));
     const unsub = onSnapshot(q, (snap) => {
       if (snap.empty) {
         // Enviar DEFAULT_SONGS para o Firestore
