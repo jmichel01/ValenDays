@@ -16,6 +16,12 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID || '',
 };
 
+// E-mails permitidos para autenticação Google
+export const ALLOWED_EMAILS = [
+  'michel@gmail.com',
+  'larissa@gmail.com',
+] as const;
+
 // Flag para saber se o Firebase foi configurado com credenciais reais
 export const isFirebaseConfigured = Boolean(
   firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId
