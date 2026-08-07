@@ -115,9 +115,15 @@ const SurprisesPage: React.FC = () => {
     toast.success('Surpresa liberada! 🎁');
   };
 
+  const [activeTab, setActiveTab] = useState<'pending' | 'opened'>('pending');
+
+  const pendingSurprises = surprises.filter((s) => !s.unlocked);
+  const openedSurprisesList = surprises.filter((s) => s.unlocked);
+  const displayedSurprises = activeTab === 'pending' ? pendingSurprises : openedSurprisesList;
+
   return (
     <div className="max-w-3xl mx-auto">
-      <div className="flex items-center justify-between mb-8">
+      <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-white font-serif">🎁 Caixa de Surpresas</h1>
           <p className="text-white/40 text-sm mt-0.5">Presentes escondidos para abrir</p>
@@ -131,15 +137,48 @@ const SurprisesPage: React.FC = () => {
         </button>
       </div>
 
-      {surprises.length === 0 ? (
-        <div className="text-center py-20">
-          <div className="text-6xl mb-4">🎁</div>
-          <p className="text-white/40">Nenhuma surpresa ainda</p>
-          <p className="text-white/20 text-sm mt-1">Crie uma surpresa especial!</p>
+      {/* Tabs */}
+      <div className="flex bg-white/5 border border-white/10 rounded-2xl p-1 mb-6 gap-1">
+        <button
+          onClick={() => setActiveTab('pending')}
+          className={`flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2 ${
+            activeTab === 'pending'
+              ? 'bg-sky-500 text-white shadow-md'
+              : 'text-white/50 hover:text-white hover:bg-white/5'
+          }`}
+        >
+          <span>🎁 Surpresas a Abrir</span>
+          <span className="bg-black/30 px-2 py-0.5 rounded-full text-[10px] font-bold">{pendingSurprises.length}</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('opened')}
+          className={`flex-1 py-2.5 rounded-xl text-xs font-semibold transition-all flex items-center justify-center gap-2 ${
+            activeTab === 'opened'
+              ? 'bg-rose-500 text-white shadow-md'
+              : 'text-white/50 hover:text-white hover:bg-white/5'
+          }`}
+        >
+          <span>🎉 Surpresas Abertas</span>
+          <span className="bg-black/30 px-2 py-0.5 rounded-full text-[10px] font-bold">{openedSurprisesList.length}</span>
+        </button>
+      </div>
+
+      {displayedSurprises.length === 0 ? (
+        <div className="text-center py-20 bg-white/5 border border-white/5 rounded-3xl">
+          <div className="text-5xl mb-3">{activeTab === 'pending' ? '🎁' : '💖'}</div>
+          <p className="text-white/50 font-medium">
+            {activeTab === 'pending' ? 'Nenhuma surpresa pendente a abrir' : 'Nenhuma surpresa foi aberta ainda'}
+          </p>
+          <p className="text-white/20 text-xs mt-1">
+            {activeTab === 'pending'
+              ? 'As surpresas liberadas aparecerão na aba de surpresas abertas! ❤️'
+              : 'Assim que você abrir uma surpresa, ela ficará guardada aqui! ✨'}
+          </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {surprises.map((s, idx) => {
+          {displayedSurprises.map((s, idx) => {
             const openable = canOpen(s);
 
             return (

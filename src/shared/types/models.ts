@@ -129,6 +129,8 @@ export interface Greeting extends BaseDocument {
   authorPhoto: string | null;
   type: 'morning' | 'night';
   date: string; // YYYY-MM-DD
+  message?: string;
+  photoUrl?: string;
 }
 
 // Notifications
