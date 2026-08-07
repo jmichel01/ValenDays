@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Sun, Moon, Loader2 } from 'lucide-react';
-import { db } from '../../firebase/config';
+import { db, isFirebaseConfigured } from '../../firebase/config';
 import {
   collection, query, orderBy, onSnapshot, addDoc, updateDoc, serverTimestamp, Timestamp
 } from 'firebase/firestore';
@@ -34,17 +34,27 @@ const GreetingPage: React.FC<GreetingPageProps> = ({ type }) => {
     const today = getTodayString();
     setSentToday(local.some((g) => g.author === user?.uid && g.date === today));
 
+    if (!isFirebaseConfigured) return;
+
     try {
-      const q = query(collection(db, collectionName), orderBy('createdAt', 'desc'));
+      const q = collection(db, collectionName);
       return onSnapshot(
         q,
         (snap) => {
           const data = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as any);
+          // Sort descending in memory safely
+          data.sort((a, b) => {
+            const aTime = a.createdAt?.seconds ?? a.createdAt ?? 0;
+            const bTime = b.createdAt?.seconds ?? b.createdAt ?? 0;
+            return bTime - aTime;
+          });
           setLocalCollection(collectionName, data);
           setGreetings(data);
           setSentToday(data.some((g) => g.author === user?.uid && g.date === today));
         },
-        () => {}
+        (err) => {
+          console.warn(`[GreetingPage] Firestore snapshot error on ${collectionName}:`, err);
+        }
       );
     } catch {
       return () => {};

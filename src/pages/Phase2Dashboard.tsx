@@ -161,16 +161,38 @@ const Phase2Dashboard: React.FC = () => {
             : 'Olá, meu Amor. Aqui está o nosso espaço exclusivo — cheio de carinho, memórias e sonhos.'}
         </motion.p>
 
-        <motion.button
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.6 }}
-          onClick={() => navigate('/')}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white font-medium text-xs shadow-lg hover:shadow-xl transition-all"
-        >
-          <Heart size={14} className="fill-white" />
-          Voltar para a Fase 1 (Site Inicial)
-        </motion.button>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <motion.button
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.6 }}
+            onClick={() => navigate('/')}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white font-medium text-xs shadow-lg hover:shadow-xl transition-all"
+          >
+            <Heart size={14} className="fill-white" />
+            Voltar para a Fase 1 (Site Inicial)
+          </motion.button>
+
+          {user?.uid === 'michel' && (
+            <motion.button
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: 0.7 }}
+              onClick={async () => {
+                if (window.confirm('Tem certeza que deseja limpar as fotos, flores e dados de teste para apresentar o site limpo para a Larissa?')) {
+                  const { resetAllSiteData } = await import('../firebase/resetData');
+                  await resetAllSiteData();
+                  const { toast } = await import('sonner');
+                  toast.success('Site limpo com sucesso! Prontinho para apresentar para a Larissa. ❤️');
+                  setTimeout(() => window.location.reload(), 1200);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/10 hover:bg-white/20 border border-white/10 text-white/70 hover:text-white font-medium text-xs transition-all"
+            >
+              🧹 Limpar Fotos & Dados de Teste
+            </motion.button>
+          )}
+        </div>
       </motion.div>
 
       {/* Modules Grid */}
