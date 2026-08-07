@@ -19,8 +19,16 @@ export interface UploadProgress {
   error: Error | null;
 }
 
-// Fallback: converte File em base64 (usado quando Firebase Storage não está configurado)
-const fileToBase64 = (file: File, onProgress?: (p: number) => void): Promise<string> => {
+import { compressImage } from '../shared/utils/imageCompressor';
+
+// Fallback: converte File em base64 comprimido (usado quando Firebase Storage não está configurado ou falha)
+const fileToBase64 = async (file: File, onProgress?: (p: number) => void): Promise<string> => {
+  onProgress?.(30);
+  if (file.type.startsWith('image/')) {
+    const compressed = await compressImage(file);
+    onProgress?.(100);
+    return compressed;
+  }
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onprogress = (e) => {
@@ -67,16 +75,23 @@ export const uploadFile = async (
         );
         onProgress?.(progress);
       },
-      (error) => {
-        console.error('Upload error:', error);
-        reject(error);
+      async (error) => {
+        console.warn('Firebase Storage upload failed (permisssion/bucket issue), falling back to compressed base64:', error);
+        try {
+          const fallbackUrl = await fileToBase64(file, onProgress);
+          resolve(fallbackUrl);
+        } catch (e) {
+          reject(e);
+        }
       },
       async () => {
         try {
           const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
           resolve(downloadURL);
         } catch (error) {
-          reject(error);
+          console.warn('getDownloadURL failed, falling back to compressed base64:', error);
+          const fallbackUrl = await fileToBase64(file, onProgress);
+          resolve(fallbackUrl);
         }
       }
     );

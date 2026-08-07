@@ -36,17 +36,23 @@ const Phase2Layout: React.FC = () => {
     <div className="flex flex-col h-full">
       {/* Logo */}
       <div className="p-6 border-b border-white/5">
-        <div className="flex items-center gap-3">
+        <div
+          onClick={() => navigate('/')}
+          className="flex items-center gap-3 cursor-pointer group hover:opacity-90 transition-opacity"
+          title="Voltar para a Fase 1"
+        >
           <motion.div
             animate={{ scale: [1, 1.1, 1] }}
             transition={{ duration: 2, repeat: Infinity }}
-            className="w-9 h-9 rounded-full bg-rose-500/20 border border-rose-500/30 flex items-center justify-center shrink-0"
+            className="w-9 h-9 rounded-full bg-rose-500/20 border border-rose-500/30 flex items-center justify-center shrink-0 group-hover:border-rose-500/50"
           >
             <Heart className="text-rose-400 fill-rose-400" size={16} />
           </motion.div>
           <div>
-            <p className="text-white font-semibold text-sm leading-none">Fase 2</p>
-            <p className="text-white/40 text-xs mt-0.5">Nossa história</p>
+            <p className="text-white font-semibold text-sm leading-none group-hover:text-rose-300 transition-colors">Fase 2</p>
+            <p className="text-white/40 text-xs mt-0.5 flex items-center gap-1">
+              <span>← Voltar à Fase 1</span>
+            </p>
           </div>
         </div>
       </div>
@@ -172,9 +178,13 @@ const Phase2Layout: React.FC = () => {
           >
             <Menu size={20} />
           </button>
-          <div className="flex items-center gap-2">
+          <div
+            onClick={() => navigate('/')}
+            className="flex items-center gap-2 cursor-pointer group"
+            title="Voltar para a Fase 1"
+          >
             <Heart className="text-rose-400 fill-rose-400" size={16} />
-            <span className="text-white font-semibold text-sm">Fase 2</span>
+            <span className="text-white font-semibold text-sm group-hover:text-rose-300">Fase 2 (← Fase 1)</span>
           </div>
           <div className="w-9" />
         </header>
